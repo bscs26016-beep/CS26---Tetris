@@ -1,6 +1,8 @@
 
 #include "picture.h"
 #include "helper.h"
+#include <cstdlib>
+#include <ctime>
 
 Picture img;
 
@@ -11,6 +13,7 @@ const int CELL = 25;
 
 const int BOARD_X = 25;
 const int BOARD_Y = 50;
+int board[20][10]={};
 
 // Set one pixel's colour
 void set_pixel(int x, int y, int r, int g, int b)
@@ -104,6 +107,8 @@ int currentPiece = 0;  // Starts with I piece
 
 int pieceX = 3;
 int pieceY = 0;
+double lastFallTime = 0;
+double fallDelay = 0.5;
 void draw_piece()
 {
     int i = 0;
@@ -118,10 +123,47 @@ void draw_piece()
         i++;
     }
 }
+void draw_locked_blocks(){
+    int row=0;
+    while(row<20){
+        int col=0;
+        while(col<10){
+            if(board[row][col]==1){
+                int x=25 + col * 25;
+                int y=50 + row *25;
+                draw_rectangle(x,y,25,25,255,0,0);
+
+            }
+            col++;
+        }
+        row++;
+
+    }
+}
+bool can_move_horizontal(int newX)
+{
+    int i = 0;
+
+    while (i < 4)
+    {
+        int col = newX + pieces[currentPiece][i][0];
+
+        if (col < 0 || col >= 10)
+        {
+            return false;
+        }
+
+        i++;
+    }
+
+    return true;
+}
 int main()
 {
     img.W = 300;
     img.H = 600;
+    srand(time(0));
+    currentPiece=rand()%7;
 
     while (display(img, 60))
     {
@@ -132,24 +174,57 @@ int main()
         // Move left
         if (is_key_pressed(263))
         {
+            if(can_move_horizontal(pieceX-1)){
             pieceX--;
         }
-   
+    }
 // Move right
-       if (is_key_pressed(262))
-       {
-         pieceX++;
-       }
-       if (pieceX < 0)
-       {
-        pieceX = 0;
-       }
+if(is_key_pressed(262)){
+    if(can_move_horizontal(pieceX +1)){
+        pieceX++;
+    }
+}
 
-       if (pieceX > 6)
-       {
-        pieceX = 6;
-       }
+
+      
+       
+       if (get_time() - lastFallTime >= fallDelay)
+{
+    int lowestRow = 0;
+    int i = 0;
+
+    while (i < 4)
+    {
+        if (pieces[currentPiece][i][1] > lowestRow)
+        {
+            lowestRow = pieces[currentPiece][i][1];
+        }
+
+        i++;
+    }
+
+    if (pieceY + lowestRow < 19)
+    {
+        pieceY++;
+    }
+    else{
+        i=0;
+        while(i<4){
+            int row=pieceY + pieces[currentPiece][i][1];
+            int col=pieceX + pieces[currentPiece][i][0];
+            board[row][col]=1;
+            i++;
+        }
+        currentPiece=rand()&7;
+        pieceX=3;
+        pieceY=0;
+        }
+    
+
+    lastFallTime = get_time();
+}
         draw_board();
+        draw_locked_blocks();
         draw_piece();
     }
 
