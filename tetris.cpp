@@ -246,7 +246,17 @@ bool can_spawn()
 
     return true;
 }
-                    
+void rotate_piece(){
+    int i=0;
+    while(i<4){
+        int oldX=pieces[currentPiece][i][0];
+        int oldY=pieces[currentPiece][i][1];
+        pieces[currentPiece][i][0]=3-oldY;
+        pieces[currentPiece][i][1]=oldX;
+
+        i++;
+    }
+}
                     
     
 int main()
@@ -275,7 +285,11 @@ if(is_key_pressed(262)){
         pieceX++;
     }
 }
-
+// Rotate piece using UP arrow
+if (is_key_pressed(265))
+{
+    rotate_piece();
+}
 
       
        
