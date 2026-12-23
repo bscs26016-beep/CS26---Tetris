@@ -3,6 +3,8 @@
 #include "helper.h"
 #include <cstdlib>
 #include <ctime>
+#include <iostream>
+using namespace std;
 
 Picture img;
 
@@ -11,9 +13,14 @@ const int ROWS = 20;
 const int COLS = 10;
 const int CELL = 25;
 
+
 const int BOARD_X = 25;
 const int BOARD_Y = 50;
 int board[20][10]={};
+int boardR[20][10]={};
+int boardG[20][10]={};
+int boardB[20][10]={};
+int score=0;
 
 // Set one pixel's colour
 void set_pixel(int x, int y, int r, int g, int b)
@@ -81,7 +88,7 @@ void draw_board()
                    COLS * CELL + 6, 3, 150, 150, 170);
 }
 // 7 Tetris pieces
-int pieces[7][4][2] = {
+int pieces[8][4][2] = {
     // I
     {{0,0}, {1,0}, {2,0}, {3,0}},
 
@@ -101,12 +108,18 @@ int pieces[7][4][2] = {
     {{0,0}, {0,1}, {1,1}, {2,1}},
 
     // L
-    {{2,0}, {0,1}, {1,1}, {2,1}}
+    {{2,0}, {0,1}, {1,1}, {2,1}},
+     
+   // Vertical I
+    {{0,0}, {0,1}, {0,2}, {0,3}},
 };
 int currentPiece = 0;  // Starts with I piece
 
 int pieceX = 3;
 int pieceY = 0;
+int pieceR=255;
+int pieceG=0;
+int pieceB=0;
 double lastFallTime = 0;
 double fallDelay = 0.5;
 void draw_piece()
@@ -118,7 +131,7 @@ void draw_piece()
         int x = 25 + (pieceX + pieces[currentPiece][i][0]) * 25;
         int y = 50 + (pieceY + pieces[currentPiece][i][1]) * 25;
 
-        draw_rectangle(x, y, 25, 25, 255, 0, 0);
+        draw_rectangle(x, y, CELL-1, CELL-1, pieceR, pieceG, pieceB);
 
         i++;
     }
@@ -131,7 +144,7 @@ void draw_locked_blocks(){
             if(board[row][col]==1){
                 int x=25 + col * 25;
                 int y=50 + row *25;
-                draw_rectangle(x,y,25,25,255,0,0);
+                draw_rectangle(x,y,CELL - 1,CELL - 1,boardR[row][col],boardG[row][col],boardB[row][col]);
 
             }
             col++;
@@ -158,13 +171,91 @@ bool can_move_horizontal(int newX)
 
     return true;
 }
+bool can_move_down(int newY){
+    int i=0;
+    while(i <4){
+        int row=newY + pieces[currentPiece][i][1];
+        int col=pieceX + pieces[currentPiece][i][0];
+        if(row>=ROWS){
+            return false;
+        }
+        if(board[row][col]==1){
+            return false;
+        }
+        i++;
+    }
+    return true;
+}
+void clear_rows(){
+    int row=ROWS-1;
+    while(row>=0){
+        int col=0;
+        bool full=true;
+        while(col<COLS){
+            if(board[row][col]==0){
+                full=false;
+            }
+            col++;
+        }
+        if(full){
+            int r=row;
+            while(r>0){
+                int c=0;
+                while(c<COLS){
+                    board[r][c]=board[r-1][c];
+                      boardR[r][c]=boardR[r-1][c];
+                      boardG[r][c]=boardG[r-1][c];
+                      boardB[r][c]=boardB[r-1][c];
+                      c++;
+                }
+                r--;
+            }
+            int c=0;
+            while(c<COLS){
+                board[0][c]=0;
+                boardR[0][c]=0;
+                boardG[0][c]=0;
+                boardB[0][c]=0;
+                c++;
+            }
+            score=score+100;
+            cout << "Cleared row: " << row << endl;
+            cout << "Score: " << score << endl;
+        }
+        else{
+            row--;
+        }
+    }
+}
+bool can_spawn()
+{
+    int i = 0;
+
+    while (i < 4)
+    {
+        int row = pieceY + pieces[currentPiece][i][1];
+        int col = pieceX + pieces[currentPiece][i][0];
+
+        if (board[row][col] == 1)
+        {
+            return false;
+        }
+
+        i++;
+    }
+
+    return true;
+}
+                    
+                    
+    
 int main()
 {
     img.W = 300;
     img.H = 600;
     srand(time(0));
-    currentPiece=rand()%7;
-
+    currentPiece=rand()%8;
+    
     while (display(img, 60))
     {
         if (is_key_pressed('Q'))
@@ -190,34 +281,37 @@ if(is_key_pressed(262)){
        
        if (get_time() - lastFallTime >= fallDelay)
 {
-    int lowestRow = 0;
-    int i = 0;
-
-    while (i < 4)
-    {
-        if (pieces[currentPiece][i][1] > lowestRow)
-        {
-            lowestRow = pieces[currentPiece][i][1];
-        }
-
-        i++;
-    }
-
-    if (pieceY + lowestRow < 19)
-    {
+    if(can_move_down(pieceY + 1)){
         pieceY++;
     }
     else{
-        i=0;
+
+        int i=0;
         while(i<4){
             int row=pieceY + pieces[currentPiece][i][1];
             int col=pieceX + pieces[currentPiece][i][0];
+
             board[row][col]=1;
+            boardR[row][col]=pieceR;
+            boardG[row][col]=pieceG;
+            boardB[row][col]=pieceB;
             i++;
         }
-        currentPiece=rand()&7;
+        clear_rows();
+        
+        currentPiece=rand()%8;
+        pieceR=rand() %256;
+        pieceG=rand()%256;
+        pieceB=rand()%256;
+
         pieceX=3;
         pieceY=0;
+        if (!can_spawn())
+{
+    cout << "GAME OVER!" << endl;
+    close_display();
+    return 0;
+}
         }
     
 
